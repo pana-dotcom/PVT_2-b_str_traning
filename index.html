@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>PVT・2-back・Stroop 統合課題</title>
 
 <style>
@@ -50,7 +49,8 @@ body{
  user-select:none;
 }
 
-/* PVT */
+/* ---------- PVT ---------- */
+
 #stimulus.pvt-waiting{
  width:300px;
  height:200px;
@@ -69,7 +69,8 @@ body{
  margin:auto;
 }
 
-/* 2-back */
+/* ---------- 2-back ---------- */
+
 #stimulus.twoback-fixation{
  width:120px;
  height:120px;
@@ -90,7 +91,8 @@ body{
  font-size:80px;
 }
 
-/* Stroop */
+/* ---------- Stroop ---------- */
+
 #stimulus.stroop{
  width:100%;
  height:80px;
@@ -103,9 +105,12 @@ body{
 }
 
 /* 閉眼待機中は刺激を非表示 */
+
 #stimulus.preparation-hidden{
  display:none;
 }
+
+/* ---------- メッセージ ---------- */
 
 #message{
  min-height:36px;
@@ -114,12 +119,21 @@ body{
  font-weight:normal;
 }
 
+/* ---------- カウントダウン ---------- */
+
+/*
+ 全課題で48pxに統一
+ メッセージまたは注視点の下に表示
+*/
+
 #countdown{
  min-height:58px;
  margin-top:8px;
  font-size:48px;
  font-weight:bold;
 }
+
+/* ---------- Stroopキー配置 ---------- */
 
 #keymap{
  display:none;
@@ -146,7 +160,8 @@ body{
  font-weight:bold;
 }
 
-/* 閉眼待機メッセージ */
+/* ---------- 閉眼待機 ---------- */
+
 #message.closed-eye{
  font-size:24px;
  font-weight:bold;
@@ -154,13 +169,15 @@ body{
  margin-top:30px;
 }
 
-/* 最終終了画面 */
+/* ---------- 最終終了画面 ---------- */
+
 #message.final-message{
  font-size:22px;
  font-weight:bold;
  line-height:1.8;
  margin-top:40px;
 }
+
 </style>
 </head>
 
@@ -176,9 +193,11 @@ body{
 
  <div id="stimulus" class="pvt-waiting">✖</div>
 
- <div id="countdown"></div>
-
+ <!-- 変更：メッセージを先に配置 -->
  <div id="message"></div>
+
+ <!-- 変更：カウントダウンをメッセージの下に配置 -->
+ <div id="countdown"></div>
 
  <div id="keymap">
 
@@ -204,69 +223,116 @@ body{
 ================================================== */
 
 const PREPARATION_DURATION = 30000;
+
 const COUNTDOWN_DURATION = 5000;
+
 const BETWEEN_PHASES_DURATION = 2000;
 
 const CLOSED_EYE_TEXT =
  '音が鳴るまで目を閉じてお待ちください';
 
 /* タスク開始5秒前および最初のEnter時の音 */
+
 const WARNING_TONE_FREQUENCY = 659.25;
 const WARNING_TONE_DURATION = 500;
 const WARNING_TONE_VOLUME = .20;
 
 /* 各タスク開始時および終了時の音 */
+
 const EVENT_TONE_FREQUENCY = 880;
 const EVENT_TONE_DURATION = 600;
 const EVENT_TONE_VOLUME = .22;
 
-const titleDiv = document.getElementById('title');
-const stimulusDiv = document.getElementById('stimulus');
-const messageDiv = document.getElementById('message');
-const countdownDiv = document.getElementById('countdown');
-const keymapDiv = document.getElementById('keymap');
-const startOverlay = document.getElementById('startOverlay');
+const titleDiv =
+ document.getElementById('title');
+
+const stimulusDiv =
+ document.getElementById('stimulus');
+
+const messageDiv =
+ document.getElementById('message');
+
+const countdownDiv =
+ document.getElementById('countdown');
+
+const keymapDiv =
+ document.getElementById('keymap');
+
+const startOverlay =
+ document.getElementById('startOverlay');
 
 let phase = 'initial';
+
 let audioContext = null;
+
 let countdownInterval = null;
+
 let preparationStartTimer = null;
+
 let preparationEndTimer = null;
+
 let keyLocked = false;
 
 let currentPreparationTask = null;
 
+
+/* ---------- 共通タイマー解除 ---------- */
+
 function clearCommonTimers(){
+
  clearInterval(countdownInterval);
+
  clearTimeout(preparationStartTimer);
+
  clearTimeout(preparationEndTimer);
 
  countdownInterval = null;
+
  preparationStartTimer = null;
+
  preparationEndTimer = null;
+
 }
 
-/* ---------- 刺激表示 ---------- */
+
+/* ==================================================
+ 刺激表示
+================================================== */
 
 function setPVTWaiting(){
+
  stimulusDiv.className = 'pvt-waiting';
+
  stimulusDiv.textContent = '✖';
+
  stimulusDiv.style.color = 'white';
+
 }
 
 function setTwoBackFixation(){
+
  stimulusDiv.className = 'twoback-fixation';
+
  stimulusDiv.textContent = '✖';
+
  stimulusDiv.style.color = 'white';
+
 }
 
 function setStroopFixation(){
+
  stimulusDiv.className = 'stroop';
+
  stimulusDiv.textContent = '✖';
+
  stimulusDiv.style.color = 'black';
+
 }
 
-/* ---------- 待機画面 ---------- */
+
+/* ==================================================
+ 待機画面
+================================================== */
 
 function setPreparationAppearance(taskName){
 
@@ -279,51 +345,75 @@ function setPreparationAppearance(taskName){
 
  if(taskName === 'PVT練習テスト'){
 
-  /* 最初のPVT前は従来どおり注視点表示 */
+  /*
+   PVT前：
+   注視点を表示
+  */
 
   titleDiv.textContent = '';
 
   setPVTWaiting();
 
   messageDiv.style.fontSize = '20px';
+
   messageDiv.style.fontWeight = 'normal';
 
  }else if(taskName === '2-back'){
 
-  /* 2-back前は注視点を表示しない */
+  /*
+   2-back前：
+   タイトルと閉眼メッセージを表示
+   注視点は非表示
+  */
 
   titleDiv.textContent = '次は「2-back」';
+
   titleDiv.style.fontSize = '24px';
+
   titleDiv.style.margin = '0';
 
   stimulusDiv.className = 'preparation-hidden';
+
   stimulusDiv.textContent = '';
 
   messageDiv.style.fontSize = '';
+
   messageDiv.style.fontWeight = '';
 
   messageDiv.classList.add('closed-eye');
 
- }else{
+ }else if(taskName === 'Stroopテスト'){
 
-  /* Stroop前は注視点を表示しない */
+  /*
+   Stroop前：
+   タイトルと閉眼メッセージを表示
+   注視点は非表示
+  */
 
   titleDiv.textContent = '次は「Stroop」';
+
   titleDiv.style.fontSize = '36px';
+
   titleDiv.style.margin = '0';
 
   stimulusDiv.className = 'preparation-hidden';
+
   stimulusDiv.textContent = '';
 
   messageDiv.style.fontSize = '';
+
   messageDiv.style.fontWeight = '';
 
   messageDiv.classList.add('closed-eye');
 
  }
+
 }
 
-/* ---------- 音声 ---------- */
+
+/* ==================================================
+ 音声
+================================================== */
 
 function getAudioContext(){
 
@@ -340,7 +430,9 @@ function getAudioContext(){
  }
 
  return audioContext;
+
 }
+
 
 async function unlockAudio(){
 
@@ -355,16 +447,21 @@ async function unlockAudio(){
  }
 
  const o = c.createOscillator();
+
  const g = c.createGain();
 
  g.gain.setValueAtTime(.0001, c.currentTime);
 
  o.connect(g);
+
  g.connect(c.destination);
 
  o.start(c.currentTime);
+
  o.stop(c.currentTime + .02);
+
 }
+
 
 async function playTone(frequency, durationMs, volume = .22){
 
@@ -381,12 +478,15 @@ async function playTone(frequency, durationMs, volume = .22){
   }
 
   const o = c.createOscillator();
+
   const g = c.createGain();
 
   const n = c.currentTime;
+
   const d = durationMs / 1000;
 
   const attack = Math.min(.08, d * .25);
+
   const release = Math.min(.22, d * .45);
 
   o.type = 'sine';
@@ -411,9 +511,11 @@ async function playTone(frequency, durationMs, volume = .22){
   );
 
   o.connect(g);
+
   g.connect(c.destination);
 
   o.start(n);
+
   o.stop(n + d);
 
   return true;
@@ -421,10 +523,13 @@ async function playTone(frequency, durationMs, volume = .22){
  }catch(e){
 
   console.error(e);
+
   return false;
 
  }
+
 }
+
 
 /* タスク開始5秒前および最初のEnter時の音 */
 
@@ -438,6 +543,7 @@ function playWarningTone(){
 
 }
 
+
 /* タスク開始時および終了時の音 */
 
 function playEventTone(){
@@ -450,19 +556,34 @@ function playEventTone(){
 
 }
 
-/* ---------- カウントダウン ---------- */
+
+/* ==================================================
+ カウントダウン
+================================================== */
 
 function startCountdown(){
+
+ if(phase !== 'preparation'){
+  return;
+ }
 
  playWarningTone();
 
  /*
- 最初のPVT前は従来どおり案内文を消す。
- 2-back・Stroop前は閉眼案内を維持する。
+  PVT前：
+  注視点を残して案内文を消す。
+
+  2-back・Stroop前：
+  閉眼案内を残す。
+
+  すべての課題で、
+  カウントダウンはメッセージの下に表示。
  */
 
  if(currentPreparationTask === 'PVT練習テスト'){
+
   messageDiv.textContent = '';
+
  }
 
  let n = 5;
@@ -479,6 +600,7 @@ function startCountdown(){
   if(n <= 0){
 
    clearInterval(countdownInterval);
+
    countdownInterval = null;
 
   }
@@ -487,7 +609,10 @@ function startCountdown(){
 
 }
 
-/* ---------- 待機開始 ---------- */
+
+/* ==================================================
+ 待機開始
+================================================== */
 
 function beginPreparation(taskName, nextFunction){
 
@@ -512,22 +637,36 @@ function beginPreparation(taskName, nextFunction){
 
  }
 
+ /*
+  待機開始25秒後：
+  カウントダウン開始
+ */
+
  preparationStartTimer = setTimeout(
   startCountdown,
   PREPARATION_DURATION - COUNTDOWN_DURATION
  );
 
+ /*
+  待機開始30秒後：
+  課題開始
+ */
+
  preparationEndTimer = setTimeout(() => {
 
   clearInterval(countdownInterval);
+
   countdownInterval = null;
 
   countdownDiv.textContent = '';
+
   messageDiv.textContent = '';
 
   messageDiv.classList.remove('closed-eye');
 
-  /* 開始時に課題名を元に戻す */
+  /*
+   開始時に課題名を元に戻す
+  */
 
   if(taskName === '2-back'){
 
@@ -547,7 +686,10 @@ function beginPreparation(taskName, nextFunction){
 
 }
 
-/* ---------- 課題間の終了表示 ---------- */
+
+/* ==================================================
+ 課題間の終了表示
+================================================== */
 
 function transitionTo(nextPreparation){
 
@@ -560,10 +702,13 @@ function transitionTo(nextPreparation){
  titleDiv.textContent = '';
 
  stimulusDiv.className = 'stroop';
+
  stimulusDiv.textContent = '終了';
+
  stimulusDiv.style.color = '#111';
 
  messageDiv.textContent = '';
+
  messageDiv.classList.remove('closed-eye');
 
  countdownDiv.textContent = '';
@@ -575,7 +720,10 @@ function transitionTo(nextPreparation){
 
 }
 
-/* ---------- 最初のEnterキー ---------- */
+
+/* ==================================================
+ 最初のEnterキー
+================================================== */
 
 document.addEventListener('keydown', async e => {
 
@@ -617,6 +765,7 @@ document.addEventListener('keydown', async e => {
 
 });
 
+
 /* ==================================================
  PVT
 ================================================== */
@@ -624,18 +773,28 @@ document.addEventListener('keydown', async e => {
 const PVT_DURATION = 30000;
 
 let pvtRunning = false;
+
 let pvtWaiting = false;
+
 let pvtStartTime = null;
+
 let pvtNextStimulusTime = null;
+
 let pvtStimulusTimer = null;
+
 let pvtEndTimer = null;
+
 let pvtResults = [];
+
+
+/* ---------- PVT開始 ---------- */
 
 function startPVT(){
 
  phase = 'pvt';
 
  pvtRunning = true;
+
  pvtResults = [];
 
  messageDiv.textContent =
@@ -650,6 +809,9 @@ function startPVT(){
 
 }
 
+
+/* ---------- PVT試行開始 ---------- */
+
 function startPVTTrial(){
 
  if(!pvtRunning){
@@ -661,6 +823,7 @@ function startPVTTrial(){
  setPVTWaiting();
 
  pvtWaiting = true;
+
  pvtStartTime = null;
 
  const delay =
@@ -678,9 +841,11 @@ function startPVTTrial(){
    }
 
    stimulusDiv.className = 'pvt-red';
+
    stimulusDiv.textContent = 'Enter!';
 
    pvtStartTime = performance.now();
+
    pvtWaiting = false;
 
   });
@@ -688,6 +853,9 @@ function startPVTTrial(){
  }, delay);
 
 }
+
+
+/* ---------- PVT反応 ---------- */
 
 function handlePVTResponse(){
 
@@ -726,6 +894,9 @@ function handlePVTResponse(){
 
 }
 
+
+/* ---------- PVT終了 ---------- */
+
 function endPVT(){
 
  if(!pvtRunning){
@@ -733,9 +904,11 @@ function endPVT(){
  }
 
  pvtRunning = false;
+
  pvtWaiting = false;
 
  clearTimeout(pvtStimulusTimer);
+
  clearTimeout(pvtEndTimer);
 
  transitionTo(() => {
@@ -749,14 +922,19 @@ function endPVT(){
 
 }
 
+
 /* ==================================================
  2-back
 ================================================== */
 
 const TOTAL_STIMULI = 50;
+
 const TARGETS_PER_HALF = 6;
+
 const LETTER_DURATION = 500;
+
 const FIXATION_DURATION_2BACK = 2000;
+
 const RESPONSE_WINDOW = 2500;
 
 const BASE_LETTERS = [
@@ -771,14 +949,25 @@ const BASE_LETTERS = [
 ];
 
 let twoBackRunning = false;
+
 let twoBackSequence = [];
+
 let twoBackShown = [];
+
 let twoBackIndex = 0;
+
 let twoBackTrialStart = null;
+
 let twoBackResponses = [];
+
 let twoBackStimulusTimer = null;
+
 let twoBackFixationTimer = null;
+
 let twoBackLogs = [];
+
+
+/* ---------- 乱数処理 ---------- */
 
 function randomChoice(a){
 
@@ -804,6 +993,9 @@ function shuffleInPlace(a){
 
 }
 
+
+/* ---------- ターゲット位置検証 ---------- */
+
 function validateTargetPositions(targets){
 
  if(
@@ -817,6 +1009,7 @@ function validateTargetPositions(targets){
   targets.filter(
    x => x >= 2 && x <= 25
   ).length !== 6 ||
+
   targets.filter(
    x => x >= 26 && x <= 49
   ).length !== 6
@@ -848,6 +1041,7 @@ function validateTargetPositions(targets){
   if(
    targets[i] ===
    targets[i - 1] + 1 &&
+
    targets[i - 1] ===
    targets[i - 2] + 1
   ){
@@ -859,6 +1053,9 @@ function validateTargetPositions(targets){
  return true;
 
 }
+
+
+/* ---------- ターゲット位置生成 ---------- */
 
 function generateTargetPositions(){
 
@@ -875,6 +1072,7 @@ function generateTargetPositions(){
  for(let k = 0; k < 100000; k++){
 
   shuffleInPlace(a);
+
   shuffleInPlace(b);
 
   const t = [
@@ -893,6 +1091,9 @@ function generateTargetPositions(){
  );
 
 }
+
+
+/* ---------- 2-back系列生成 ---------- */
 
 function generateTwoBackSequence(){
 
@@ -938,6 +1139,9 @@ function generateTwoBackSequence(){
 
 }
 
+
+/* ---------- 2-back開始 ---------- */
+
 function startTwoBack(){
 
  try{
@@ -948,6 +1152,7 @@ function startTwoBack(){
  }catch(e){
 
   showFatalError(e.message);
+
   return;
 
  }
@@ -955,10 +1160,13 @@ function startTwoBack(){
  phase = 'twoback';
 
  twoBackRunning = true;
+
  twoBackIndex = 0;
 
  twoBackShown = [];
+
  twoBackLogs = [];
+
  twoBackTrialStart = null;
 
  messageDiv.textContent =
@@ -973,6 +1181,9 @@ function startTwoBack(){
 
 }
 
+
+/* ---------- 2-back試行 ---------- */
+
 function nextTwoBackTrial(){
 
  if(!twoBackRunning){
@@ -982,6 +1193,7 @@ function nextTwoBackTrial(){
  if(twoBackIndex >= TOTAL_STIMULI){
 
   endTwoBack();
+
   return;
 
  }
@@ -997,6 +1209,7 @@ function nextTwoBackTrial(){
   'twoback-letter';
 
  stimulusDiv.textContent = letter;
+
  stimulusDiv.style.color = '#111';
 
  twoBackTrialStart =
@@ -1032,6 +1245,9 @@ function nextTwoBackTrial(){
 
 }
 
+
+/* ---------- 2-back反応 ---------- */
+
 function handleTwoBackResponse(){
 
  if(
@@ -1054,6 +1270,9 @@ function handleTwoBackResponse(){
  }
 
 }
+
+
+/* ---------- 2-back反応評価 ---------- */
 
 function evaluateTwoBackTrial(){
 
@@ -1118,6 +1337,9 @@ function evaluateTwoBackTrial(){
 
 }
 
+
+/* ---------- 2-back終了 ---------- */
+
 function endTwoBack(){
 
  if(!twoBackRunning){
@@ -1125,6 +1347,7 @@ function endTwoBack(){
  }
 
  twoBackRunning = false;
+
  twoBackTrialStart = null;
 
  clearTimeout(
@@ -1146,13 +1369,17 @@ function endTwoBack(){
 
 }
 
+
 /* ==================================================
  Stroop
 ================================================== */
 
 const STROOP_TOTAL = 24;
+
 const STROOP_HALF = 12;
+
 const STROOP_FIXATION = 500;
+
 const STROOP_STIMULUS = 2000;
 
 const stroopTexts = [
@@ -1177,19 +1404,36 @@ const keyMap = {
 };
 
 let stroopRunning = false;
+
 let stroopSequence = [];
+
 let stroopIndex = 0;
+
 let currentStroop = null;
+
 let stroopStart = null;
+
 let stroopVisible = false;
+
 let stroopFirst = false;
+
 let stroopDuplicate = false;
+
 let stroopFixationTimer = null;
+
 let stroopStimulusTimer = null;
 
+
+/* ---------- 配列シャッフル ---------- */
+
 function shuffle(a){
+
  return shuffleInPlace([...a]);
+
 }
+
+
+/* ---------- 同一色4連続防止 ---------- */
 
 function four(values, next){
 
@@ -1202,6 +1446,9 @@ function four(values, next){
 
 }
 
+
+/* ---------- 条件構成 ---------- */
+
 function conditionPool(){
 
  return [
@@ -1211,6 +1458,9 @@ function conditionPool(){
  ];
 
 }
+
+
+/* ---------- 条件系列生成 ---------- */
 
 function generateConditions(){
 
@@ -1239,6 +1489,7 @@ function generateConditions(){
    if(!hasFourConsecutive){
 
     found = c;
+
     break;
 
    }
@@ -1260,6 +1511,9 @@ function generateConditions(){
  return all;
 
 }
+
+
+/* ---------- 刺激候補 ---------- */
 
 function stimulusCandidates(condition){
 
@@ -1328,6 +1582,9 @@ function stimulusCandidates(condition){
 
 }
 
+
+/* ---------- Stroop系列検証 ---------- */
+
 function validateStroop(seq){
 
  if(seq.length !== 24){
@@ -1336,8 +1593,11 @@ function validateStroop(seq){
 
  const count = s => s.reduce(
   (o, t) => {
+
    o[t.condition]++;
+
    return o;
+
   },
   {1:0, 2:0, 3:0}
  );
@@ -1375,8 +1635,10 @@ function validateStroop(seq){
    if(
     seq[i].condition ===
     seq[i - 1].condition &&
+
     seq[i].condition ===
     seq[i - 2].condition &&
+
     seq[i].condition ===
     seq[i - 3].condition
    ){
@@ -1386,8 +1648,10 @@ function validateStroop(seq){
    if(
     seq[i].color ===
     seq[i - 1].color &&
+
     seq[i].color ===
     seq[i - 2].color &&
+
     seq[i].color ===
     seq[i - 3].color
    ){
@@ -1401,6 +1665,9 @@ function validateStroop(seq){
  return true;
 
 }
+
+
+/* ---------- Stroop系列生成 ---------- */
 
 function generateStroopSequence(){
 
@@ -1438,6 +1705,7 @@ function generateStroopSequence(){
    if(!selected){
 
     failed = true;
+
     break;
 
    }
@@ -1461,6 +1729,9 @@ function generateStroopSequence(){
 
 }
 
+
+/* ---------- Stroop開始 ---------- */
+
 function startStroop(){
 
  try{
@@ -1471,6 +1742,7 @@ function startStroop(){
  }catch(e){
 
   showFatalError(e.message);
+
   return;
 
  }
@@ -1478,6 +1750,7 @@ function startStroop(){
  phase = 'stroop';
 
  stroopRunning = true;
+
  stroopIndex = 0;
 
  titleDiv.textContent = 'Stroopテスト';
@@ -1491,6 +1764,9 @@ function startStroop(){
 
 }
 
+
+/* ---------- Stroop注視点 ---------- */
+
 function showStroopFixation(){
 
  if(!stroopRunning){
@@ -1500,11 +1776,13 @@ function showStroopFixation(){
  if(stroopIndex >= STROOP_TOTAL){
 
   endStroop();
+
   return;
 
  }
 
  currentStroop = null;
+
  stroopVisible = false;
 
  setStroopFixation();
@@ -1516,6 +1794,9 @@ function showStroopFixation(){
 
 }
 
+
+/* ---------- Stroop刺激表示 ---------- */
+
 function showStroopStimulus(){
 
  if(!stroopRunning){
@@ -1526,6 +1807,7 @@ function showStroopStimulus(){
   stroopSequence[stroopIndex];
 
  stroopFirst = false;
+
  stroopDuplicate = false;
 
  stimulusDiv.className = 'stroop';
@@ -1546,6 +1828,9 @@ function showStroopStimulus(){
  );
 
 }
+
+
+/* ---------- Stroop反応 ---------- */
 
 function handleStroopResponse(e){
 
@@ -1582,6 +1867,7 @@ function handleStroopResponse(e){
   stroopFirst = true;
 
   currentStroop.firstRT = rt;
+
   currentStroop.firstAnswer =
    keyMap[key];
 
@@ -1608,6 +1894,9 @@ function handleStroopResponse(e){
 
 }
 
+
+/* ---------- Stroop試行終了 ---------- */
+
 function finishStroopTrial(){
 
  if(
@@ -1620,11 +1909,15 @@ function finishStroopTrial(){
  stroopVisible = false;
 
  if(!stroopFirst){
+
   currentStroop.code = 4;
+
  }
 
  if(stroopDuplicate){
+
   currentStroop.code = 5;
+
  }
 
  stroopIndex++;
@@ -1633,7 +1926,10 @@ function finishStroopTrial(){
 
 }
 
-/* ---------- 最終終了画面 ---------- */
+
+/* ==================================================
+ 最終終了画面
+================================================== */
 
 function endStroop(){
 
@@ -1642,6 +1938,7 @@ function endStroop(){
  }
 
  stroopRunning = false;
+
  stroopVisible = false;
 
  clearTimeout(
@@ -1661,7 +1958,9 @@ function endStroop(){
  titleDiv.textContent = '';
 
  stimulusDiv.className = 'stroop';
+
  stimulusDiv.textContent = '終了！';
+
  stimulusDiv.style.color = '#111';
 
  countdownDiv.textContent = '';
@@ -1669,8 +1968,8 @@ function endStroop(){
  messageDiv.textContent = '';
 
  /*
- 従来どおり「終了！」を表示してから
- 最終案内画面に切り替える
+  「終了！」を2秒間表示してから
+  最終案内画面に切り替える
  */
 
  setTimeout(() => {
@@ -1682,9 +1981,11 @@ function endStroop(){
   titleDiv.textContent = '';
 
   stimulusDiv.className = 'preparation-hidden';
+
   stimulusDiv.textContent = '';
 
   messageDiv.classList.remove('closed-eye');
+
   messageDiv.classList.add('final-message');
 
   messageDiv.innerHTML =
@@ -1695,6 +1996,7 @@ function endStroop(){
  }, BETWEEN_PHASES_DURATION);
 
 }
+
 
 /* ==================================================
  入力の振り分け
@@ -1728,13 +2030,17 @@ document.addEventListener('keydown', e => {
 
 });
 
+
 document.addEventListener('keyup', e => {
 
  if(e.key === 'Enter'){
+
   keyLocked = false;
+
  }
 
 });
+
 
 /* ==================================================
  エラー表示
@@ -1747,7 +2053,9 @@ function showFatalError(text){
  clearCommonTimers();
 
  pvtRunning = false;
+
  twoBackRunning = false;
+
  stroopRunning = false;
 
  keymapDiv.style.display = 'none';
@@ -1766,5 +2074,6 @@ function showFatalError(text){
 }
 
 </script>
+
 </body>
 </html>
