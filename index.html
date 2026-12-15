@@ -2,1448 +2,1278 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PVT・2-back・Stroop 統合課題</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>PVT・2-back・Stroop・PVT 統合課題</title>
 <style>
-body{
-  font-family:Arial,sans-serif;
-  text-align:center;
-  margin:0;
-  padding:40px 16px;
-  color:#111;
-}
-
-#startOverlay{
-  position:fixed;
-  inset:0;
-  z-index:9999;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:white;
-  font-size:28px;
-  font-weight:bold;
-  user-select:none;
-}
-
-#title{
-  min-height:0;
-  margin:0;
-}
-
-#stage{
-  width:100%;
-  margin:auto;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-}
-
-#stimulus{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  line-height:1;
-  box-sizing:border-box;
-  user-select:none;
-}
+body{font-family:Arial,sans-serif;text-align:center;margin-top:50px}
+#startOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:white;color:#111;font-size:24px;font-weight:bold;user-select:none}
+.screen{display:none}
 
 /* PVT */
-#stimulus.pvt-waiting{
-  width:300px;
-  height:200px;
-  background:gray;
-  color:white;
-  font-size:80px;
-  margin:auto;
-}
-
-#stimulus.pvt-red{
-  width:300px;
-  height:200px;
-  background:red;
-  color:white;
-  font-size:40px;
-  margin:auto;
-}
+.pvtInstruction{font-size:40px;font-weight:bold;visibility:hidden}
+.pvtBox{width:300px;height:200px;background:gray;margin:auto;line-height:200px;font-size:40px;color:white;user-select:none}
+.pvtBox.waiting{font-size:80px}
+.preparationMessage{min-height:36px;margin-top:18px;font-size:20px}
+.countdown{min-height:58px;margin-top:8px;font-size:48px;font-weight:bold}
 
 /* 2-back */
-#stimulus.twoback-fixation{
-  width:120px;
-  height:120px;
-  margin:30px auto 16px;
-  background:gray;
-  color:white;
-  border-radius:10px;
-  font-size:80px;
-}
-
-#stimulus.twoback-letter{
-  width:120px;
-  height:120px;
-  margin:30px auto 16px;
-  background:transparent;
-  color:#111;
-  border-radius:0;
-  font-size:80px;
-}
+#nbLetter{font-size:80px;width:120px;height:120px;margin:30px auto 16px;display:flex;align-items:center;justify-content:center;line-height:1}
+.nbFixation{color:white;background:gray;border-radius:10px}
+#nbStatus{min-height:64px;font-size:20px}
+#nbCountdown{font-size:42px;font-weight:bold;min-height:50px}
+#nbInstruction{font-size:18px}
 
 /* Stroop */
-#stimulus.stroop{
-  width:100%;
-  height:80px;
-  margin:40px auto;
-  font-family:sans-serif;
-  font-size:64px;
-  font-weight:normal;
-  background:transparent;
-  color:#111;
+#stTitle{font-size:36px}
+#stInstruction{font-size:28px;font-weight:bold}
+#stWord{width:100%;height:80px;margin:40px auto;display:flex;align-items:center;justify-content:center;font-family:sans-serif;font-size:64px;font-weight:normal;line-height:1;box-sizing:border-box}
+#stMessage{margin-top:20px;font-size:24px;font-weight:bold;min-height:50px}
+#stKeymap{margin-top:40px;display:flex;flex-direction:column;align-items:center}
+.arrowRow{display:flex;justify-content:center;align-items:center}
+.keybox{display:flex;justify-content:center;align-items:center;width:90px;height:90px;margin:5px;border:3px solid #333;border-radius:10px;font-size:30px;font-weight:bold}
+
+/* 閉眼待機 */
+.closedEyeMessage{
+font-size:24px!important;
+font-weight:bold;
+line-height:1.6;
 }
 
-#message{
-  min-height:36px;
-  margin-top:18px;
-  font-size:20px;
-  font-weight:normal;
-}
-
-#countdown{
-  min-height:58px;
-  margin-top:8px;
-  font-size:48px;
-  font-weight:bold;
-}
-
-#keymap{
-  display:none;
-  margin-top:40px;
-  flex-direction:column;
-  align-items:center;
-}
-
-.arrow-row{
-  display:flex;
-  justify-content:center;
-}
-
-.keybox{
-  width:90px;
-  height:70px;
-  margin:5px;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  border:3px solid #333;
-  border-radius:10px;
-  font-size:26px;
-  font-weight:bold;
+/* 最終終了画面 */
+.finalMessage{
+font-size:28px!important;
+font-weight:bold;
+line-height:1.8;
+margin:40px auto;
 }
 </style>
 </head>
 
 <body>
 
-<div id="startOverlay">
-  Enterキーを押して待機を開始してください
+<div id="startOverlay">Enterキーを押して待機を開始してください</div>
+<br>
+
+<section id="pvtScreen" class="screen">
+<p id="pvtInstruction" class="pvtInstruction">赤になったらすぐEnterキー！</p>
+<div id="pvtBox" class="pvtBox waiting">✖</div>
+<div id="pvtCountdown" class="countdown"></div>
+<div id="pvtMessage" class="preparationMessage"></div>
+</section>
+
+<br>
+
+<section id="nbScreen" class="screen">
+<h2 id="nbTitle">2-back</h2>
+<div id="nbLetter">✖</div>
+<div id="nbStatus">
+<div id="nbCountdown"></div>
+<div id="nbInstruction"></div>
 </div>
+</section>
 
-<h1 id="title"></h1>
+<br>
 
-<div id="stage">
-  <div id="stimulus" class="pvt-waiting">✖</div>
-  <div id="countdown"></div>
-  <div id="message"></div>
-
-  <div id="keymap">
-    <div class="arrow-row">
-      <div class="keybox">赤</div>
-    </div>
-
-    <div class="arrow-row">
-      <div class="keybox">青</div>
-      <div class="keybox">黄</div>
-      <div class="keybox">緑</div>
-    </div>
-  </div>
+<section id="stScreen" class="screen">
+<h1 id="stTitle">Stroopテスト</h1>
+<div id="stWord"></div>
+<div id="stMessage"></div>
+<div id="stKeymap">
+<div class="arrowRow"><div class="keybox">赤</div></div>
+<div class="arrowRow">
+<div class="keybox">青</div>
+<div class="keybox">黄</div>
+<div class="keybox">緑</div>
 </div>
+</div>
+</section>
+
+<br>
 
 <script>
 'use strict';
 
-/* ==================================================
-   共通設定
-================================================== */
+const END_SCREEN_DURATION=2000;
+const START_TONE={frequency:880,duration:600,volume:.22};
+const WARNING_TONE={frequency:659.25,duration:500,volume:.20};
+const CLOSED_EYE_TEXT='音が鳴るまで目を閉じてお待ちください';
 
-const PREPARATION_DURATION = 30000;
-const COUNTDOWN_DURATION = 5000;
-const BETWEEN_PHASES_DURATION = 2000;
+let phase='initial',
+audioContext=null,
+wakeLock=null,
+wakeLockRequired=false,
+keyLocked=false;
 
-/* タスク開始5秒前および最初のEnter時の音 */
-const WARNING_TONE_FREQUENCY = 659.25;
-const WARNING_TONE_DURATION = 500;
-const WARNING_TONE_VOLUME = .20;
+const startOverlay=document.getElementById('startOverlay');
 
-/* 各タスク開始時および終了時の音 */
-const EVENT_TONE_FREQUENCY = 880;
-const EVENT_TONE_DURATION = 600;
-const EVENT_TONE_VOLUME = .22;
+const screens=[
+document.getElementById('pvtScreen'),
+document.getElementById('nbScreen'),
+document.getElementById('stScreen')
+];
 
-const titleDiv = document.getElementById('title');
-const stimulusDiv = document.getElementById('stimulus');
-const messageDiv = document.getElementById('message');
-const countdownDiv = document.getElementById('countdown');
-const keymapDiv = document.getElementById('keymap');
-const startOverlay = document.getElementById('startOverlay');
-
-let phase = 'initial';
-let audioContext = null;
-let countdownInterval = null;
-let preparationStartTimer = null;
-let preparationEndTimer = null;
-let keyLocked = false;
-
-function clearCommonTimers(){
-  clearInterval(countdownInterval);
-  clearTimeout(preparationStartTimer);
-  clearTimeout(preparationEndTimer);
-
-  countdownInterval = null;
-  preparationStartTimer = null;
-  preparationEndTimer = null;
-}
-
-function setPVTWaiting(){
-  stimulusDiv.className = 'pvt-waiting';
-  stimulusDiv.textContent = '✖';
-  stimulusDiv.style.color = 'white';
-}
-
-function setTwoBackFixation(){
-  stimulusDiv.className = 'twoback-fixation';
-  stimulusDiv.textContent = '✖';
-  stimulusDiv.style.color = 'white';
-}
-
-function setStroopFixation(){
-  stimulusDiv.className = 'stroop';
-  stimulusDiv.textContent = '✖';
-  stimulusDiv.style.color = 'black';
-}
-
-function setPreparationAppearance(taskName){
-  if(taskName === 'PVT練習テスト'){
-    titleDiv.textContent = '';
-    setPVTWaiting();
-
-    messageDiv.style.fontSize = '20px';
-    messageDiv.style.fontWeight = 'normal';
-
-  }else if(taskName === '2-back'){
-    titleDiv.textContent = '2-back';
-    titleDiv.style.fontSize = '24px';
-    titleDiv.style.margin = '0';
-
-    setTwoBackFixation();
-
-    messageDiv.style.fontSize = '18px';
-    messageDiv.style.fontWeight = 'normal';
-
-  }else{
-    titleDiv.textContent = 'Stroopテスト';
-    titleDiv.style.fontSize = '36px';
-    titleDiv.style.margin = '0';
-
-    setStroopFixation();
-
-    messageDiv.style.fontSize = '24px';
-    messageDiv.style.fontWeight = 'bold';
-  }
+function showOnly(screen){
+screens.forEach(x=>x.style.display=x===screen?'block':'none')
 }
 
 function getAudioContext(){
-  if(!audioContext){
-    const C = window.AudioContext || window.webkitAudioContext;
-
-    if(C){
-      audioContext = new C();
-    }
-  }
-
-  return audioContext;
+if(!audioContext){
+const C=window.AudioContext||window.webkitAudioContext;
+if(C)audioContext=new C()
+}
+return audioContext
 }
 
 async function unlockAudio(){
-  const c = getAudioContext();
+const c=getAudioContext();
+if(!c)throw new Error('音声機能を利用できません。');
+if(c.state!=='running')await c.resume();
 
-  if(!c){
-    throw new Error('音声機能を利用できません。');
-  }
-
-  if(c.state !== 'running'){
-    await c.resume();
-  }
-
-  const o = c.createOscillator();
-  const g = c.createGain();
-
-  g.gain.setValueAtTime(.0001, c.currentTime);
-
-  o.connect(g);
-  g.connect(c.destination);
-
-  o.start(c.currentTime);
-  o.stop(c.currentTime + .02);
+const o=c.createOscillator(),g=c.createGain();
+g.gain.setValueAtTime(.0001,c.currentTime);
+o.connect(g);
+g.connect(c.destination);
+o.start();
+o.stop(c.currentTime+.02)
 }
 
-async function playTone(frequency, durationMs, volume = .22){
-  try{
-    const c = getAudioContext();
+async function playTone(f,d,v=.22){
+try{
+const c=getAudioContext();
+if(!c)return false;
+if(c.state!=='running')await c.resume();
 
-    if(!c){
-      return false;
-    }
+const o=c.createOscillator(),
+g=c.createGain(),
+n=c.currentTime,
+s=d/1000,
+a=Math.min(.08,s*.25),
+r=Math.min(.22,s*.45);
 
-    if(c.state !== 'running'){
-      await c.resume();
-    }
+o.type='sine';
+o.frequency.setValueAtTime(f,n);
+g.gain.setValueAtTime(.0001,n);
+g.gain.exponentialRampToValueAtTime(v,n+a);
+g.gain.setValueAtTime(v,n+Math.max(a,s-r));
+g.gain.exponentialRampToValueAtTime(.0001,n+s);
 
-    const o = c.createOscillator();
-    const g = c.createGain();
-    const n = c.currentTime;
-    const d = durationMs / 1000;
+o.connect(g);
+g.connect(c.destination);
+o.start(n);
+o.stop(n+s);
 
-    const attack = Math.min(.08, d * .25);
-    const release = Math.min(.22, d * .45);
-
-    o.type = 'sine';
-    o.frequency.setValueAtTime(frequency, n);
-
-    g.gain.setValueAtTime(.0001, n);
-    g.gain.exponentialRampToValueAtTime(
-      volume,
-      n + attack
-    );
-
-    g.gain.setValueAtTime(
-      volume,
-      n + Math.max(attack, d - release)
-    );
-
-    g.gain.exponentialRampToValueAtTime(
-      .0001,
-      n + d
-    );
-
-    o.connect(g);
-    g.connect(c.destination);
-
-    o.start(n);
-    o.stop(n + d);
-
-    return true;
-
-  }catch(e){
-    console.error(e);
-    return false;
-  }
+return true
+}catch(e){
+console.error(e);
+return false
+}
 }
 
-/* タスク開始5秒前および最初のEnter時の音 */
+function playStartTone(){
+void playTone(
+START_TONE.frequency,
+START_TONE.duration,
+START_TONE.volume
+)
+}
+
 function playWarningTone(){
-  void playTone(
-    WARNING_TONE_FREQUENCY,
-    WARNING_TONE_DURATION,
-    WARNING_TONE_VOLUME
-  );
+void playTone(
+WARNING_TONE.frequency,
+WARNING_TONE.duration,
+WARNING_TONE.volume
+)
 }
 
-/* タスク開始時および終了時の音 */
-function playEventTone(){
-  void playTone(
-    EVENT_TONE_FREQUENCY,
-    EVENT_TONE_DURATION,
-    EVENT_TONE_VOLUME
-  );
+async function requestWakeLock(){
+wakeLockRequired=true;
+if(!('wakeLock'in navigator))return false;
+if(wakeLock)return true;
+
+try{
+wakeLock=await navigator.wakeLock.request('screen');
+wakeLock.addEventListener('release',()=>wakeLock=null);
+return true
+}catch(e){
+console.warn(e);
+wakeLock=null;
+return false
+}
 }
 
-function startCountdown(){
-  playWarningTone();
-
-  messageDiv.textContent = '';
-
-  let n = 5;
-  countdownDiv.textContent = n;
-
-  countdownInterval = setInterval(() => {
-    n--;
-
-    countdownDiv.textContent =
-      n > 0 ? n : '';
-
-    if(n <= 0){
-      clearInterval(countdownInterval);
-      countdownInterval = null;
-    }
-  }, 1000);
-}
-
-function beginPreparation(taskName, nextFunction){
-  clearCommonTimers();
-
-  phase = 'preparation';
-  keymapDiv.style.display = 'none';
-
-  setPreparationAppearance(taskName);
-
-  countdownDiv.textContent = '';
-  messageDiv.textContent =
-    '開始まで注視点を見て待機してください';
-
-  preparationStartTimer = setTimeout(
-    startCountdown,
-    PREPARATION_DURATION - COUNTDOWN_DURATION
-  );
-
-  preparationEndTimer = setTimeout(() => {
-    clearInterval(countdownInterval);
-    countdownInterval = null;
-
-    countdownDiv.textContent = '';
-    messageDiv.textContent = '';
-
-    playEventTone();
-
-    nextFunction();
-  }, PREPARATION_DURATION);
-}
-
-/* PVTおよび2-back終了時の処理 */
-function transitionTo(nextPreparation){
-  playEventTone();
-
-  phase = 'transition';
-
-  keymapDiv.style.display = 'none';
-  titleDiv.textContent = '';
-
-  stimulusDiv.className = 'stroop';
-  stimulusDiv.textContent = '終了';
-  stimulusDiv.style.color = '#111';
-
-  messageDiv.textContent = '';
-  countdownDiv.textContent = '';
-
-  setTimeout(
-    nextPreparation,
-    BETWEEN_PHASES_DURATION
-  );
-}
-
-/* 最初のEnterキー */
-document.addEventListener('keydown', async e => {
-  if(
-    e.key !== 'Enter' ||
-    e.repeat ||
-    phase !== 'initial'
-  ){
-    return;
-  }
-
-  e.preventDefault();
-  phase = 'unlocking';
-
-  try{
-    await unlockAudio();
-
-    startOverlay.style.display = 'none';
-
-    /*
-      最初のEnterキー押下時は、
-      タスク開始5秒前と同じ音を鳴らす
-    */
-    playWarningTone();
-
-    beginPreparation(
-      'PVT練習テスト',
-      startPVT
-    );
-
-  }catch(error){
-    console.error(error);
-
-    phase = 'initial';
-
-    startOverlay.textContent =
-      '音声を有効にできませんでした。ページを再読み込みしてください。';
-  }
+document.addEventListener('visibilitychange',()=>{
+if(document.visibilityState==='visible'&&wakeLockRequired&&!wakeLock)
+void requestWakeLock()
 });
 
-/* ==================================================
-   PVT
-================================================== */
+window.addEventListener('pagehide',()=>{
+wakeLockRequired=false;
+if(wakeLock)void wakeLock.release()
+});
 
-const PVT_DURATION = 30000;
+function formatTime(d){
+return[
+d.getHours(),
+d.getMinutes(),
+d.getSeconds()
+].map(v=>String(v).padStart(2,'0')).join(':')
+}
 
-let pvtRunning = false;
-let pvtWaiting = false;
-let pvtStartTime = null;
-let pvtNextStimulusTime = null;
+function stamp(){
+const d=new Date();
+return`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}${String(d.getSeconds()).padStart(2,'0')}`
+}
 
-let pvtStimulusTimer = null;
-let pvtEndTimer = null;
-let pvtResults = [];
+function csvEscape(v){
+const s=String(v??'');
+return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s
+}
+
+function downloadRows(name,rows){
+const csv='\uFEFF'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n'),
+blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),
+url=URL.createObjectURL(blob),
+a=document.createElement('a');
+
+a.href=url;
+a.download=`${name}_${stamp()}.csv`;
+document.body.appendChild(a);
+a.click();
+a.remove();
+
+setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+
+function endScreen(screen,element,text,next){
+playStartTone();
+showOnly(screen);
+element.textContent=text;
+setTimeout(next,END_SCREEN_DURATION)
+}
+
+/* ---------- PVT 共通 ---------- */
+
+const pvtBox=document.getElementById('pvtBox'),
+pvtInstruction=document.getElementById('pvtInstruction'),
+pvtCountdown=document.getElementById('pvtCountdown'),
+pvtMessage=document.getElementById('pvtMessage');
+
+let pvtSession=0,
+pvtRunning=false,
+pvtWaiting=false,
+pvtResults=[],
+pvtStartPerf=null,
+pvtNextPerf=null,
+pvtTaskStart=null,
+pvtTaskEnd=null,
+pvtStimulusTimer=null,
+pvtEndTimer=null,
+pvtPreparationTimer=null,
+pvtCountdownTimer=null;
+
+function beginPVTPreparation(duration,session){
+phase='pvt-prep';
+pvtSession=session;
+
+showOnly(document.getElementById('pvtScreen'));
+
+pvtInstruction.style.visibility='hidden';
+pvtCountdown.textContent='';
+pvtMessage.classList.remove('finalMessage');
+
+if(session===1){
+
+/* 1回目のPVT前は注視点を表示 */
+
+pvtBox.style.display='block';
+pvtBox.style.background='gray';
+pvtBox.classList.add('waiting');
+pvtBox.textContent='✖';
+
+pvtMessage.textContent='開始まで注視点を見て待機してください';
+
+}else{
+
+/* 2回目のPVT前は閉眼待機 */
+
+pvtBox.style.display='none';
+pvtMessage.textContent=CLOSED_EYE_TEXT;
+
+}
+
+setTimeout(()=>startPVTCountdown(),duration-5000);
+pvtPreparationTimer=setTimeout(startPVT,duration)
+}
+
+function startPVTCountdown(){
+if(phase!=='pvt-prep')return;
+
+playWarningTone();
+
+if(pvtSession===1){
+pvtMessage.textContent='';
+}
+
+let n=5;
+pvtCountdown.textContent=n;
+
+pvtCountdownTimer=setInterval(()=>{
+n--;
+pvtCountdown.textContent=n>0?n:'';
+if(n<=0)clearInterval(pvtCountdownTimer)
+},1000)
+}
 
 function startPVT(){
-  phase = 'pvt';
-  pvtRunning = true;
-  pvtResults = [];
+phase='pvt';
+pvtRunning=true;
+pvtResults=[];
 
-  messageDiv.textContent =
-    '赤になったらすぐEnterキー！';
+clearInterval(pvtCountdownTimer);
 
-  pvtEndTimer = setTimeout(
-    endPVT,
-    PVT_DURATION
-  );
+pvtCountdown.textContent='';
+pvtMessage.textContent='';
 
-  startPVTTrial();
+pvtBox.style.display='block';
+pvtInstruction.style.visibility='visible';
+
+playStartTone();
+
+pvtTaskStart=new Date();
+pvtEndTimer=setTimeout(endPVT,270000);
+
+nextPVTTrial()
 }
 
-function startPVTTrial(){
-  if(!pvtRunning){
-    return;
-  }
+function nextPVTTrial(){
+if(!pvtRunning)return;
 
-  clearTimeout(pvtStimulusTimer);
+clearTimeout(pvtStimulusTimer);
 
-  setPVTWaiting();
+pvtBox.style.background='gray';
+pvtBox.classList.add('waiting');
+pvtBox.textContent='✖';
 
-  pvtWaiting = true;
-  pvtStartTime = null;
+pvtWaiting=true;
+pvtStartPerf=null;
 
-  const delay =
-    Math.random() * 3000 + 1000;
+const delay=Math.random()*8000+2000;
+pvtNextPerf=performance.now()+delay;
 
-  pvtNextStimulusTime =
-    performance.now() + delay;
+pvtStimulusTimer=setTimeout(()=>
+requestAnimationFrame(()=>{
+if(!pvtRunning)return;
 
-  pvtStimulusTimer = setTimeout(() => {
-    requestAnimationFrame(() => {
-      if(!pvtRunning){
-        return;
-      }
+pvtBox.style.background='red';
+pvtBox.classList.remove('waiting');
+pvtBox.textContent='Enter!';
 
-      stimulusDiv.className = 'pvt-red';
-      stimulusDiv.textContent = 'Enter!';
-
-      pvtStartTime = performance.now();
-      pvtWaiting = false;
-    });
-  }, delay);
+pvtStartPerf=performance.now();
+pvtWaiting=false
+}),delay)
 }
 
-function handlePVTResponse(){
-  if(!pvtRunning){
-    return;
-  }
+function handlePVT(){
+if(!pvtRunning)return;
 
-  if(pvtWaiting){
-    pvtResults.push(
-      -Math.max(
-        0,
-        Math.round(
-          pvtNextStimulusTime -
-          performance.now()
-        )
-      )
-    );
+if(pvtWaiting){
+pvtResults.push({
+trial:'',
+RT:-Math.max(0,Math.round(pvtNextPerf-performance.now()))
+});
+return
+}
 
-    return;
-  }
+const rt=Math.round(performance.now()-pvtStartPerf),
+trial=pvtResults.filter(x=>x.trial!=='').length+1;
 
-  if(pvtStartTime !== null){
-    pvtResults.push(
-      Math.round(
-        performance.now() -
-        pvtStartTime
-      )
-    );
+pvtResults.push({trial,RT:rt});
+nextPVTTrial()
+}
 
-    startPVTTrial();
-  }
+function exportPVT(){
+const rows=[['trial','RT','time']];
+
+pvtResults.forEach((r,i)=>
+rows.push([
+r.trial,
+r.RT,
+i===0?formatTime(pvtTaskStart):
+i===1?formatTime(pvtTaskEnd):''
+])
+);
+
+if(pvtResults.length===0){
+rows.push(
+['','',formatTime(pvtTaskStart)],
+['','',formatTime(pvtTaskEnd)]
+)
+}else if(pvtResults.length===1){
+rows.push(['','',formatTime(pvtTaskEnd)])
+}
+
+downloadRows('pvt',rows)
 }
 
 function endPVT(){
-  if(!pvtRunning){
-    return;
-  }
+if(!pvtRunning)return;
 
-  pvtRunning = false;
-  pvtWaiting = false;
+pvtRunning=false;
+pvtWaiting=false;
+pvtTaskEnd=new Date();
 
-  clearTimeout(pvtStimulusTimer);
-  clearTimeout(pvtEndTimer);
+clearTimeout(pvtStimulusTimer);
+clearTimeout(pvtEndTimer);
 
-  transitionTo(() => {
-    beginPreparation(
-      '2-back',
-      startTwoBack
-    );
-  });
+exportPVT();
+
+pvtInstruction.style.visibility='hidden';
+pvtMessage.textContent='';
+pvtCountdown.textContent='';
+
+pvtBox.style.background='black';
+pvtBox.classList.remove('waiting');
+
+/* 変更：1回目のPVT終了後は2-backへ */
+
+endScreen(
+document.getElementById('pvtScreen'),
+pvtBox,
+'終了',
+()=>pvtSession===1?beginNBPreparation():finishAll()
+)
 }
 
-/* ==================================================
-   2-back
-================================================== */
+/* ---------- 2-back ---------- */
 
-const TOTAL_STIMULI = 50;
-const TARGETS_PER_HALF = 6;
-const LETTER_DURATION = 500;
-const FIXATION_DURATION_2BACK = 2000;
-const RESPONSE_WINDOW = 2500;
+const NB_TOTAL=226,
+NB_TARGETS_PER_HALF=28,
+NB_BLOCK=28,
+NB_BASE=['B','F','K','H','M','Q','R','T'];
 
-const BASE_LETTERS = [
-  'B',
-  'F',
-  'K',
-  'H',
-  'M',
-  'Q',
-  'R',
-  'T'
-];
+const nbTitle=document.getElementById('nbTitle'),
+nbLetter=document.getElementById('nbLetter'),
+nbCountdown=document.getElementById('nbCountdown'),
+nbInstruction=document.getElementById('nbInstruction');
 
-let twoBackRunning = false;
-let twoBackSequence = [];
-let twoBackShown = [];
-let twoBackIndex = 0;
+let nbRunning=false,
+nbSequence=[],
+nbShown=[],
+nbLogs=[],
+nbResponses=[],
+nbIndex=0,
+nbTrialStart=null,
+nbStartDate=null,
+nbEndDate=null,
+nbStimulusTimer=null,
+nbFixationTimer=null,
+nbCountdownTimer=null;
 
-let twoBackTrialStart = null;
-let twoBackResponses = [];
-let twoBackStimulusTimer = null;
-let twoBackFixationTimer = null;
-let twoBackLogs = [];
+function nbFix(){
+nbLetter.textContent='✖';
+nbLetter.classList.add('nbFixation')
+}
+
+function nbStim(x){
+nbLetter.textContent=x;
+nbLetter.classList.remove('nbFixation')
+}
 
 function randomChoice(a){
-  return a[
-    Math.floor(Math.random() * a.length)
-  ];
+return a[Math.floor(Math.random()*a.length)]
+}
+
+function randomInt(a,b){
+return a+Math.floor(Math.random()*(b-a+1))
 }
 
 function shuffleInPlace(a){
-  for(let i = a.length - 1; i > 0; i--){
-    const j = Math.floor(
-      Math.random() * (i + 1)
-    );
-
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-
-  return a;
+for(let i=a.length-1;i>0;i--){
+const j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]]
+}
+return a
 }
 
-function validateTargetPositions(targets){
-  if(
-    targets.length !== 12 ||
-    new Set(targets).size !== 12
-  ){
-    return false;
-  }
+function nbBlockCounts(){
+const c=[];
+let r=28;
 
-  if(
-    targets.filter(
-      x => x >= 2 && x <= 25
-    ).length !== 6 ||
-    targets.filter(
-      x => x >= 26 && x <= 49
-    ).length !== 6
-  ){
-    return false;
-  }
+for(let i=0;i<3;i++){
+const left=3-i,
+min=Math.max(5,r-left*9),
+max=Math.min(9,r-left*5),
+v=randomInt(min,max);
 
-  if(
-    targets[0] - 2 >= 12 ||
-    49 - targets.at(-1) >= 12
-  ){
-    return false;
-  }
-
-  for(let i = 1; i < targets.length; i++){
-    if(
-      targets[i] -
-      targets[i - 1] -
-      1 >= 12
-    ){
-      return false;
-    }
-  }
-
-  for(let i = 2; i < targets.length; i++){
-    if(
-      targets[i] ===
-        targets[i - 1] + 1 &&
-      targets[i - 1] ===
-        targets[i - 2] + 1
-    ){
-      return false;
-    }
-  }
-
-  return true;
+c.push(v);
+r-=v
 }
 
-function generateTargetPositions(){
-  const a = Array.from(
-    {length:24},
-    (_, i) => i + 2
-  );
-
-  const b = Array.from(
-    {length:24},
-    (_, i) => i + 26
-  );
-
-  for(let k = 0; k < 100000; k++){
-    shuffleInPlace(a);
-    shuffleInPlace(b);
-
-    const t = [
-      ...a.slice(0, 6),
-      ...b.slice(0, 6)
-    ].sort((x, y) => x - y);
-
-    if(validateTargetPositions(t)){
-      return new Set(t);
-    }
-  }
-
-  throw new Error(
-    '2-backのターゲット配置を生成できませんでした。'
-  );
+c.push(r);
+return shuffleInPlace(c)
 }
 
-function generateTwoBackSequence(){
-  const targets =
-    generateTargetPositions();
+function nbHalf(start){
+const counts=nbBlockCounts(),p=[];
 
-  const seq = [];
+for(let b=0;b<4;b++){
+const s=start+b*28,
+c=Array.from({length:28},(_,i)=>s+i);
 
-  for(let i = 0; i < TOTAL_STIMULI; i++){
-    let base;
-
-    if(i < 2){
-      base = randomChoice(BASE_LETTERS);
-
-    }else if(targets.has(i)){
-      base =
-        seq[i - 2].toUpperCase();
-
-    }else{
-      base = randomChoice(
-        BASE_LETTERS.filter(
-          x =>
-            x !==
-            seq[i - 2].toUpperCase()
-        )
-      );
-    }
-
-    seq.push(
-      Math.random() < .5
-        ? base.toLowerCase()
-        : base
-    );
-  }
-
-  return seq;
+shuffleInPlace(c);
+p.push(...c.slice(0,counts[b]))
 }
 
-function startTwoBack(){
-  try{
-    twoBackSequence =
-      generateTwoBackSequence();
-
-  }catch(e){
-    showFatalError(e.message);
-    return;
-  }
-
-  phase = 'twoback';
-
-  twoBackRunning = true;
-  twoBackIndex = 0;
-  twoBackShown = [];
-  twoBackLogs = [];
-  twoBackTrialStart = null;
-
-  messageDiv.textContent =
-    '2つ前の文字と一致時はEnterキーを押す';
-
-  setTwoBackFixation();
-
-  twoBackFixationTimer = setTimeout(
-    nextTwoBackTrial,
-    FIXATION_DURATION_2BACK
-  );
+return p
 }
 
-function nextTwoBackTrial(){
-  if(!twoBackRunning){
-    return;
-  }
+function validTargets(t){
+if(t.length!==56||new Set(t).size!==56)return false;
 
-  if(twoBackIndex >= TOTAL_STIMULI){
-    endTwoBack();
-    return;
-  }
+if(
+t.filter(p=>p>=2&&p<=113).length!==28||
+t.filter(p=>p>=114&&p<=225).length!==28
+)return false;
 
-  twoBackResponses = [];
+for(let b=0;b<8;b++){
+const s=2+b*28,
+n=t.filter(p=>p>=s&&p<=s+27).length;
 
-  const letter =
-    twoBackSequence[twoBackIndex];
-
-  twoBackShown.push(letter);
-
-  stimulusDiv.className =
-    'twoback-letter';
-
-  stimulusDiv.textContent = letter;
-  stimulusDiv.style.color = '#111';
-
-  twoBackTrialStart =
-    performance.now();
-
-  twoBackIndex++;
-
-  twoBackStimulusTimer =
-    setTimeout(() => {
-      if(!twoBackRunning){
-        return;
-      }
-
-      setTwoBackFixation();
-
-      twoBackFixationTimer =
-        setTimeout(() => {
-          if(!twoBackRunning){
-            return;
-          }
-
-          evaluateTwoBackTrial();
-
-          twoBackTrialStart = null;
-
-          nextTwoBackTrial();
-
-        }, FIXATION_DURATION_2BACK);
-
-    }, LETTER_DURATION);
+if(n<5||n>9)return false
 }
 
-function handleTwoBackResponse(){
-  if(
-    !twoBackRunning ||
-    twoBackTrialStart === null
-  ){
-    return;
-  }
+if(t[0]-2>=12||225-t.at(-1)>=12)return false;
 
-  const rt = Math.round(
-    performance.now() -
-    twoBackTrialStart
-  );
+for(let i=1;i<t.length;i++)
+if(t[i]-t[i-1]-1>=12)return false;
 
-  if(
-    rt >= 0 &&
-    rt < RESPONSE_WINDOW
-  ){
-    twoBackResponses.push(rt);
-  }
+for(let i=2;i<t.length;i++)
+if(t[i]===t[i-1]+1&&t[i-1]===t[i-2]+1)return false;
+
+return true
 }
 
-function evaluateTwoBackTrial(){
-  if(twoBackIndex < 3){
-    return;
-  }
+function nbTargets(){
+for(let a=0;a<100000;a++){
+const t=[
+...nbHalf(2),
+...nbHalf(114)
+].sort((x,y)=>x-y);
 
-  const no = twoBackIndex - 2;
-
-  const current =
-    twoBackShown[
-      twoBackIndex - 1
-    ];
-
-  const back2 =
-    twoBackShown[
-      twoBackIndex - 3
-    ];
-
-  const target =
-    current.toLowerCase() ===
-    back2.toLowerCase();
-
-  if(twoBackResponses.length === 0){
-    twoBackLogs.push([
-      no,
-      '',
-      target ? 3 : 6
-    ]);
-
-  }else{
-    const rt =
-      twoBackResponses[0];
-
-    const code = target
-      ? (rt <= 100 ? 1 : 2)
-      : (rt <= 100 ? 4 : 5);
-
-    twoBackLogs.push([
-      no,
-      rt,
-      code
-    ]);
-
-    for(
-      let i = 1;
-      i < twoBackResponses.length;
-      i++
-    ){
-      twoBackLogs.push([
-        '',
-        -twoBackResponses[i],
-        7
-      ]);
-    }
-  }
+if(validTargets(t))return new Set(t)
 }
 
-function endTwoBack(){
-  if(!twoBackRunning){
-    return;
-  }
-
-  twoBackRunning = false;
-  twoBackTrialStart = null;
-
-  clearTimeout(
-    twoBackStimulusTimer
-  );
-
-  clearTimeout(
-    twoBackFixationTimer
-  );
-
-  transitionTo(() => {
-    beginPreparation(
-      'Stroopテスト',
-      startStroop
-    );
-  });
+throw Error('ターゲット配置生成失敗')
 }
 
-/* ==================================================
-   Stroop
-================================================== */
+function generateNB(){
+const targets=nbTargets(),seq=[];
 
-const STROOP_TOTAL = 24;
-const STROOP_HALF = 12;
-const STROOP_FIXATION = 500;
-const STROOP_STIMULUS = 2000;
+for(let i=0;i<NB_TOTAL;i++){
+let b;
 
-const stroopTexts = [
-  '赤',
-  '青',
-  '緑',
-  '黄'
+if(i<2){
+b=randomChoice(NB_BASE)
+}else if(targets.has(i)){
+b=seq[i-2].toUpperCase()
+}else{
+b=randomChoice(
+NB_BASE.filter(x=>x!==seq[i-2].toUpperCase())
+)
+}
+
+seq.push(Math.random()<.5?b.toLowerCase():b)
+}
+
+return seq
+}
+
+/* ---------- 2-back開始前 ---------- */
+
+function beginNBPreparation(){
+phase='nb-prep';
+
+showOnly(document.getElementById('nbScreen'));
+
+nbTitle.textContent='次は「2-back」';
+
+nbLetter.style.display='none';
+nbCountdown.textContent='';
+nbInstruction.textContent=CLOSED_EYE_TEXT;
+nbInstruction.classList.add('closedEyeMessage');
+
+try{
+nbSequence=generateNB()
+}catch(e){
+nbInstruction.textContent='刺激列を生成できませんでした。';
+return
+}
+
+setTimeout(startNBCountdown,25000);
+setTimeout(startNB,30000)
+}
+
+function startNBCountdown(){
+if(phase!=='nb-prep')return;
+
+playWarningTone();
+
+let n=5;
+nbCountdown.textContent=n;
+
+nbCountdownTimer=setInterval(()=>{
+n--;
+nbCountdown.textContent=n>0?n:'';
+if(n<=0)clearInterval(nbCountdownTimer)
+},1000)
+}
+
+function startNB(){
+phase='nb';
+nbRunning=true;
+nbIndex=0;
+nbShown=[];
+nbLogs=[];
+nbTrialStart=null;
+
+clearInterval(nbCountdownTimer);
+
+nbCountdown.textContent='';
+
+nbTitle.textContent='2-back';
+
+nbLetter.style.display='flex';
+nbInstruction.classList.remove('closedEyeMessage');
+nbInstruction.textContent='2つ前の文字と一致時はEnterキーを押す';
+
+playStartTone();
+
+nbStartDate=new Date();
+
+nbFix();
+nbFixationTimer=setTimeout(nextNB,2000)
+}
+
+function nextNB(){
+if(!nbRunning)return;
+
+if(nbIndex>=NB_TOTAL){
+endNB();
+return
+}
+
+nbResponses=[];
+
+const l=nbSequence[nbIndex];
+nbShown.push(l);
+nbStim(l);
+
+nbTrialStart=performance.now();
+nbIndex++;
+
+nbStimulusTimer=setTimeout(()=>{
+if(!nbRunning)return;
+
+nbFix();
+
+nbFixationTimer=setTimeout(()=>{
+if(!nbRunning)return;
+
+evalNB();
+nbTrialStart=null;
+nextNB()
+},2000)
+},500)
+}
+
+function handleNB(){
+if(!nbRunning||nbTrialStart===null)return;
+
+const rt=Math.round(performance.now()-nbTrialStart);
+
+if(rt>=0&&rt<2500)nbResponses.push(rt)
+}
+
+function evalNB(){
+if(nbIndex<3)return;
+
+const no=nbIndex-2,
+target=
+nbShown[nbIndex-1].toLowerCase()===
+nbShown[nbIndex-3].toLowerCase();
+
+if(!nbResponses.length){
+nbLogs.push([no,'',target?3:6]);
+return
+}
+
+const rt=nbResponses[0],
+code=target?(rt<=100?1:2):(rt<=100?4:5);
+
+nbLogs.push([no,rt,code]);
+
+for(let i=1;i<nbResponses.length;i++)
+nbLogs.push(['',-nbResponses[i],7])
+}
+
+function exportNB(){
+const rows=[[
+'trial','RT','ResultCode','Time','Summary',''
+]];
+
+const targets=nbSequence.slice(2).filter(
+(x,i)=>x.toLowerCase()===nbSequence[i].toLowerCase()
+).length;
+
+const count=Math.max(nbLogs.length,13);
+
+for(let i=0;i<count;i++){
+const l=nbLogs[i]||['','',''];
+
+rows.push([
+l[0],
+l[1],
+l[2],
+i===0?formatTime(nbStartDate):
+i===1?formatTime(nbEndDate):'',
+i===0?`Target=${targets}`:
+i===1?`NonTarget=${224-targets}`:
+i===2?`Rate=${(targets/224*100).toFixed(2)}%`:'',
+''
+])
+}
+
+const table=[
+[1,'Miss（早期）'],
+[2,'Hit（有効）'],
+[3,'Miss（無反応）'],
+[4,'FA（早期）'],
+[5,'FA（有効）'],
+[6,'CR（無反応）'],
+[7,'対象外（重複）']
 ];
 
-const stroopColors = [
-  'red',
-  'blue',
-  'green',
-  'gold'
-];
+rows[5][4]='Code';
+rows[5][5]='Meaning';
 
-const keyMap = {
-  arrowup:'red',
-  arrowleft:'blue',
-  arrowright:'green',
-  arrowdown:'gold'
+table.forEach((x,i)=>{
+rows[6+i][4]=x[0];
+rows[6+i][5]=x[1]
+});
+
+downloadRows('n-back',rows)
+}
+
+function endNB(){
+if(!nbRunning)return;
+
+nbRunning=false;
+nbTrialStart=null;
+
+clearTimeout(nbStimulusTimer);
+clearTimeout(nbFixationTimer);
+
+nbEndDate=new Date();
+
+exportNB();
+
+nbInstruction.textContent='';
+nbLetter.classList.remove('nbFixation');
+
+/* 変更：2-back終了後はStroopへ */
+
+endScreen(
+document.getElementById('nbScreen'),
+nbLetter,
+'終了',
+beginStroopPreparation
+)
+}
+
+/* ---------- Stroop ---------- */
+
+const ST_TOTAL=226,
+stTexts=['赤','青','緑','黄'],
+stColors=['red','blue','green','gold'],
+stKeyMap={
+arrowup:'red',
+arrowleft:'blue',
+arrowright:'green',
+arrowdown:'gold'
 };
 
-let stroopRunning = false;
-let stroopSequence = [];
-let stroopIndex = 0;
-let currentStroop = null;
-let stroopStart = null;
+const stBlocks=[
+{size:28,c:{1:7,2:14,3:7}},
+{size:28,c:{1:7,2:14,3:7}},
+{size:28,c:{1:7,2:14,3:7}},
+{size:29,c:{1:7,2:15,3:7}},
+{size:28,c:{1:7,2:14,3:7}},
+{size:28,c:{1:7,2:14,3:7}},
+{size:28,c:{1:7,2:14,3:7}},
+{size:29,c:{1:8,2:14,3:7}}
+];
 
-let stroopVisible = false;
-let stroopFirst = false;
-let stroopDuplicate = false;
-let stroopFixationTimer = null;
-let stroopStimulusTimer = null;
+const stTitle=document.getElementById('stTitle'),
+stWord=document.getElementById('stWord'),
+stMessage=document.getElementById('stMessage'),
+stKeymap=document.getElementById('stKeymap');
+
+let stRunning=false,
+stWaiting=false,
+stSequence=[],
+stLog=[],
+stPending=[],
+stIndex=0,
+stCurrent=null,
+stStartPerf=null,
+stStartDate=null,
+stEndDate=null,
+stVisible=false,
+stFirst=false,
+stFixTimer=null,
+stStimTimer=null,
+stCountTimer=null;
 
 function shuffle(a){
-  return shuffleInPlace([...a]);
+return shuffleInPlace([...a])
 }
 
-function four(values, next){
-  return (
-    values.length >= 3 &&
-    values.at(-1) === next &&
-    values.at(-2) === next &&
-    values.at(-3) === next
-  );
+function four(a,v){
+return a.length>=3&&
+a.at(-1)===v&&
+a.at(-2)===v&&
+a.at(-3)===v
 }
 
-function conditionPool(){
-  return [
-    1, 1, 1,
-    2, 2, 2, 2, 2, 2,
-    3, 3, 3
-  ];
+function stConditions(){
+const all=[];
+
+for(const b of stBlocks){
+let chosen=null;
+
+for(let k=0;k<10000;k++){
+const q=[];
+
+for(let i=0;i<b.c[1];i++)q.push(1);
+for(let i=0;i<b.c[2];i++)q.push(2);
+for(let i=0;i<b.c[3];i++)q.push(3);
+
+const s=shuffle(q),
+z=[...all,...s];
+
+if(!z.some(
+(v,i)=>i>=3&&
+v===z[i-1]&&
+v===z[i-2]&&
+v===z[i-3]
+)){
+chosen=s;
+break
+}
 }
 
-function generateConditions(){
-  const all = [];
+if(!chosen)throw Error('条件系列生成失敗');
 
-  for(let half = 0; half < 2; half++){
-    let found = null;
-
-    for(let k = 0; k < 10000; k++){
-      const c =
-        shuffle(conditionPool());
-
-      const combined =
-        [...all, ...c];
-
-      const hasFourConsecutive =
-        combined.some((v, i) => (
-          i >= 3 &&
-          v === combined[i - 1] &&
-          v === combined[i - 2] &&
-          v === combined[i - 3]
-        ));
-
-      if(!hasFourConsecutive){
-        found = c;
-        break;
-      }
-    }
-
-    if(!found){
-      throw new Error(
-        'Stroop条件系列を生成できませんでした。'
-      );
-    }
-
-    all.push(...found);
-  }
-
-  return all;
+all.push(...chosen)
 }
 
-function stimulusCandidates(condition){
-  const a = [];
-
-  if(condition === 1){
-    for(let i = 0; i < 4; i++){
-      a.push({
-        condition,
-        text:stroopTexts[i],
-        color:stroopColors[i],
-        id:
-          stroopTexts[i] +
-          '_' +
-          stroopColors[i]
-      });
-    }
-  }
-
-  if(condition === 2){
-    for(let i = 0; i < 4; i++){
-      for(let j = 0; j < 4; j++){
-        if(i !== j){
-          a.push({
-            condition,
-            text:stroopTexts[i],
-            color:stroopColors[j],
-            id:
-              stroopTexts[i] +
-              '_' +
-              stroopColors[j]
-          });
-        }
-      }
-    }
-  }
-
-  if(condition === 3){
-    for(let i = 0; i < 4; i++){
-      a.push({
-        condition,
-        text:'●',
-        color:stroopColors[i],
-        id:'●_' + stroopColors[i]
-      });
-    }
-  }
-
-  return a;
+return all
 }
 
-function validateStroop(seq){
-  if(seq.length !== 24){
-    return false;
-  }
+function stCandidates(c){
+const a=[];
 
-  const count = s => s.reduce(
-    (o, t) => {
-      o[t.condition]++;
-      return o;
-    },
-    {1:0, 2:0, 3:0}
-  );
+if(c===1)
+for(let i=0;i<4;i++)
+a.push({
+condition:c,
+text:stTexts[i],
+color:stColors[i],
+id:stTexts[i]+'_'+stColors[i]
+});
 
-  for(
-    const half of [
-      seq.slice(0, 12),
-      seq.slice(12)
-    ]
-  ){
-    const c = count(half);
+if(c===2)
+for(let i=0;i<4;i++)
+for(let j=0;j<4;j++)
+if(i!==j)
+a.push({
+condition:c,
+text:stTexts[i],
+color:stColors[j],
+id:stTexts[i]+'_'+stColors[j]
+});
 
-    if(
-      c[1] !== 3 ||
-      c[2] !== 6 ||
-      c[3] !== 3
-    ){
-      return false;
-    }
-  }
+if(c===3)
+for(let i=0;i<4;i++)
+a.push({
+condition:c,
+text:'●',
+color:stColors[i],
+id:'●_'+stColors[i]
+});
 
-  for(let i = 1; i < seq.length; i++){
-    if(
-      seq[i].id ===
-      seq[i - 1].id
-    ){
-      return false;
-    }
-
-    if(i >= 3){
-      if(
-        seq[i].condition ===
-          seq[i - 1].condition &&
-        seq[i].condition ===
-          seq[i - 2].condition &&
-        seq[i].condition ===
-          seq[i - 3].condition
-      ){
-        return false;
-      }
-
-      if(
-        seq[i].color ===
-          seq[i - 1].color &&
-        seq[i].color ===
-          seq[i - 2].color &&
-        seq[i].color ===
-          seq[i - 3].color
-      ){
-        return false;
-      }
-    }
-  }
-
-  return true;
+return a
 }
 
-function generateStroopSequence(){
-  for(
-    let attempt = 0;
-    attempt < 10000;
-    attempt++
-  ){
-    const conditions =
-      generateConditions();
+function generateStroop(){
+for(let z=0;z<1000;z++){
+const cond=stConditions(),tr=[];
+let fail=false;
 
-    const trials = [];
-    let failed = false;
+for(const c of cond){
+const x=shuffle(stCandidates(c)).find(
+v=>
+(!tr.length||tr.at(-1).id!==v.id)&&
+!four(tr.map(t=>t.color),v.color)
+);
 
-    for(const condition of conditions){
-      const selected = shuffle(
-        stimulusCandidates(condition)
-      ).find(x => {
-        const prev = trials.at(-1);
+if(!x){
+fail=true;
+break
+}
 
-        return (
-          (!prev || prev.id !== x.id) &&
-          !four(
-            trials.map(t => t.color),
-            x.color
-          )
-        );
-      });
+tr.push({...x})
+}
 
-      if(!selected){
-        failed = true;
-        break;
-      }
+if(!fail&&tr.length===226)return tr
+}
 
-      trials.push({...selected});
-    }
+throw Error('刺激系列生成失敗')
+}
 
-    if(
-      !failed &&
-      validateStroop(trials)
-    ){
-      return trials;
-    }
-  }
+/* ---------- Stroop開始前 ---------- */
 
-  throw new Error(
-    'Stroop刺激系列を生成できませんでした。'
-  );
+function beginStroopPreparation(){
+phase='st-prep';
+
+showOnly(document.getElementById('stScreen'));
+
+stTitle.textContent='次は「Stroop」';
+
+stKeymap.style.display='none';
+stWord.style.display='none';
+
+stMessage.style.fontSize='24px';
+stMessage.textContent=CLOSED_EYE_TEXT;
+
+try{
+stSequence=generateStroop()
+}catch(e){
+stMessage.textContent='系列の生成に失敗しました。';
+return
+}
+
+setTimeout(startStCountdown,25000);
+setTimeout(startStroop,30000)
+}
+
+function startStCountdown(){
+if(phase!=='st-prep')return;
+
+playWarningTone();
+
+let n=5;
+stMessage.textContent=CLOSED_EYE_TEXT+'　'+n;
+
+stCountTimer=setInterval(()=>{
+n--;
+stMessage.textContent=
+CLOSED_EYE_TEXT+(n>0?'　'+n:'');
+if(n<=0)clearInterval(stCountTimer)
+},1000)
 }
 
 function startStroop(){
-  try{
-    stroopSequence =
-      generateStroopSequence();
+phase='st';
+stRunning=true;
+stIndex=0;
+stLog=[];
+stPending=[];
 
-  }catch(e){
-    showFatalError(e.message);
-    return;
-  }
+clearInterval(stCountTimer);
 
-  phase = 'stroop';
+stMessage.textContent='';
+stMessage.style.fontSize='24px';
 
-  stroopRunning = true;
-  stroopIndex = 0;
+stTitle.textContent='Stroopテスト';
 
-  keymapDiv.style.display = 'flex';
+stWord.style.display='flex';
+stKeymap.style.display='flex';
 
-  messageDiv.textContent =
-    '文字の色に対応する矢印キーを押す';
+playStartTone();
 
-  showStroopFixation();
+stStartDate=new Date();
+
+showStFix()
 }
 
-function showStroopFixation(){
-  if(!stroopRunning){
-    return;
-  }
+function showStFix(){
+if(!stRunning)return;
 
-  if(stroopIndex >= STROOP_TOTAL){
-    endStroop();
-    return;
-  }
-
-  currentStroop = null;
-  stroopVisible = false;
-
-  setStroopFixation();
-
-  stroopFixationTimer = setTimeout(
-    showStroopStimulus,
-    STROOP_FIXATION
-  );
+if(stIndex>=ST_TOTAL){
+endStroop();
+return
 }
 
-function showStroopStimulus(){
-  if(!stroopRunning){
-    return;
-  }
+stCurrent=null;
+stVisible=false;
+stFirst=false;
 
-  currentStroop =
-    stroopSequence[stroopIndex];
+stWord.textContent='✖';
+stWord.style.color='black';
 
-  stroopFirst = false;
-  stroopDuplicate = false;
-
-  stimulusDiv.className = 'stroop';
-
-  stimulusDiv.textContent =
-    currentStroop.text;
-
-  stimulusDiv.style.color =
-    currentStroop.color;
-
-  stroopStart = performance.now();
-  stroopVisible = true;
-
-  stroopStimulusTimer = setTimeout(
-    finishStroopTrial,
-    STROOP_STIMULUS
-  );
+stFixTimer=setTimeout(showStStim,500)
 }
 
-function handleStroopResponse(e){
-  if(
-    !stroopRunning ||
-    !stroopVisible ||
-    e.repeat
-  ){
-    return;
-  }
+function showStStim(){
+if(!stRunning)return;
 
-  const key = e.key.toLowerCase();
+stCurrent=stSequence[stIndex];
+stFirst=false;
 
-  if(!(key in keyMap)){
-    return;
-  }
+stCurrent.firstRT='';
+stCurrent.correct=0;
+stCurrent.code=4;
 
-  e.preventDefault();
+stWord.textContent=stCurrent.text;
+stWord.style.color=stCurrent.color;
 
-  const rt = Math.round(
-    performance.now() -
-    stroopStart
-  );
+stStartPerf=performance.now();
 
-  if(
-    rt < 0 ||
-    rt > STROOP_STIMULUS
-  ){
-    return;
-  }
+stPending.forEach(r=>
+stLog.push({
+trial:'',
+condition:r.condition,
+rt:Math.round(r.time-stStartPerf),
+code:5,
+correct:'',
+sort:r.time
+})
+);
 
-  if(!stroopFirst){
-    stroopFirst = true;
+stPending=[];
+stVisible=true;
 
-    currentStroop.firstRT = rt;
-
-    currentStroop.firstAnswer =
-      keyMap[key];
-
-    currentStroop.correct =
-      keyMap[key] ===
-      currentStroop.color
-        ? 1
-        : 0;
-
-    currentStroop.code =
-      rt <= 100
-        ? 3
-        : (
-            currentStroop.correct
-              ? 1
-              : 2
-          );
-
-  }else{
-    stroopDuplicate = true;
-  }
+stStimTimer=setTimeout(finishStTrial,2000)
 }
 
-function finishStroopTrial(){
-  if(
-    !stroopRunning ||
-    !currentStroop
-  ){
-    return;
-  }
+function handleStroop(e){
+if(!stRunning||!stVisible||e.repeat)return;
 
-  stroopVisible = false;
+const key=e.key.toLowerCase();
 
-  if(!stroopFirst){
-    currentStroop.code = 4;
-  }
+if(!(key in stKeyMap))return;
 
-  if(stroopDuplicate){
-    currentStroop.code = 5;
-  }
+e.preventDefault();
 
-  stroopIndex++;
+const t=performance.now(),
+rt=Math.round(t-stStartPerf);
 
-  showStroopFixation();
+if(rt<0||rt>2000)return;
+
+if(!stFirst){
+stFirst=true;
+stCurrent.firstRT=rt;
+stCurrent.correct=
+stKeyMap[key]===stCurrent.color?1:0;
+
+stCurrent.code=
+rt<=100?3:(stCurrent.correct?1:2)
+}else{
+stPending.push({
+time:t,
+condition:stCurrent.condition
+})
+}
+}
+
+function finishStTrial(){
+if(!stRunning||!stCurrent)return;
+
+stVisible=false;
+
+if(!stFirst){
+stCurrent.firstRT='';
+stCurrent.correct=0;
+stCurrent.code=4
+}
+
+stLog.push({
+trial:stIndex+1,
+condition:stCurrent.condition,
+rt:stCurrent.firstRT,
+code:stCurrent.code,
+correct:stCurrent.correct,
+sort:stStartPerf
+});
+
+stIndex++;
+showStFix()
+}
+
+function exportStroop(){
+stPending.forEach(r=>
+stLog.push({
+trial:'',
+condition:r.condition,
+rt:'',
+code:5,
+correct:'',
+sort:r.time
+})
+);
+
+stPending=[];
+
+stLog.sort((a,b)=>a.sort-b.sort);
+
+const counts={1:0,2:0,3:0};
+
+stSequence.forEach(x=>counts[x.condition]++);
+
+const rows=Array.from(
+{length:Math.max(stLog.length+1,12)},
+()=>Array(8).fill('')
+);
+
+rows[0]=[
+'trial','条件','RT','Code',
+'正誤','Time','Summary','Count'
+];
+
+stLog.forEach((r,i)=>
+rows[i+1].splice(
+0,5,
+r.trial,
+r.condition,
+r.rt,
+r.code,
+r.correct
+)
+);
+
+rows[1][5]=formatTime(stStartDate);
+rows[2][5]=formatTime(stEndDate);
+
+[1,2,3].forEach((c,i)=>{
+rows[i+1][6]=`条件${c}`;
+rows[i+1][7]=counts[c]
+});
+
+rows[5][6]='Code';
+rows[5][7]='区分';
+
+[
+['1','正答（有効）'],
+['2','誤答（有効）'],
+['3','対象外（早期）'],
+['4','対象外（無反応）'],
+['5','対象外（重複）']
+].forEach((x,i)=>{
+rows[6+i][6]=x[0];
+rows[6+i][7]=x[1]
+});
+
+downloadRows('stroop',rows)
 }
 
 function endStroop(){
-  if(!stroopRunning){
-    return;
-  }
+if(!stRunning)return;
 
-  stroopRunning = false;
-  stroopVisible = false;
+stRunning=false;
+stVisible=false;
 
-  clearTimeout(
-    stroopFixationTimer
-  );
+clearTimeout(stFixTimer);
+clearTimeout(stStimTimer);
 
-  clearTimeout(
-    stroopStimulusTimer
-  );
+stEndDate=new Date();
 
-  /* Stroop終了時の音 */
-  playEventTone();
+exportStroop();
 
-  phase = 'finished';
+stKeymap.style.display='none';
 
-  keymapDiv.style.display = 'none';
+/* 変更：Stroop終了後は2回目のPVTへ */
 
-  titleDiv.textContent =
-    'Stroopテスト';
-
-  stimulusDiv.className = 'stroop';
-  stimulusDiv.textContent = '終了！';
-  stimulusDiv.style.color = '#111';
-
-  messageDiv.textContent = '';
-  countdownDiv.textContent = '';
+endScreen(
+document.getElementById('stScreen'),
+stWord,
+'終了！',
+()=>beginPVTPreparation(30000,2)
+)
 }
 
-/* ==================================================
-   入力の振り分け
-================================================== */
+/* ---------- 最終終了画面 ---------- */
 
-document.addEventListener('keydown', e => {
-  if(e.key === 'Enter'){
-    if(keyLocked || e.repeat){
-      return;
-    }
+function finishAll(){
+phase='finished';
 
-    keyLocked = true;
+wakeLockRequired=false;
+if(wakeLock)void wakeLock.release();
 
-    if(phase === 'pvt'){
-      handlePVTResponse();
+showOnly(document.getElementById('pvtScreen'));
 
-    }else if(phase === 'twoback'){
-      handleTwoBackResponse();
-    }
+pvtInstruction.style.visibility='hidden';
+pvtBox.style.display='none';
+pvtCountdown.textContent='';
 
-  }else if(phase === 'stroop'){
-    handleStroopResponse(e);
-  }
-});
+pvtMessage.classList.add('finalMessage');
 
-document.addEventListener('keyup', e => {
-  if(e.key === 'Enter'){
-    keyLocked = false;
-  }
-});
-
-/* ==================================================
-   エラー表示
-================================================== */
-
-function showFatalError(text){
-  phase = 'error';
-
-  clearCommonTimers();
-
-  pvtRunning = false;
-  twoBackRunning = false;
-  stroopRunning = false;
-
-  keymapDiv.style.display = 'none';
-  titleDiv.textContent = 'エラー';
-
-  setStroopFixation();
-
-  messageDiv.textContent = text;
+pvtMessage.innerHTML=
+'全ての課題が終了しました。<br><br>'+
+'Teamsチャットに「いいねマーク」を押し、<br>'+
+'次の指示をお待ちください。';
 }
+
+/* ---------- 入力 ---------- */
+
+document.addEventListener('keydown',async e=>{
+
+if(phase==='initial'&&e.key==='Enter'&&!e.repeat){
+e.preventDefault();
+
+phase='starting';
+
+try{
+await unlockAudio();
+await requestWakeLock();
+
+startOverlay.style.display='none';
+
+playWarningTone();
+
+/* 最初のPVT前の注視点安静：4分間 */
+beginPVTPreparation(240000,1);
+
+}catch(err){
+console.error(err);
+phase='initial'
+}
+
+return
+}
+
+if(e.key==='Enter'){
+if(e.repeat||keyLocked)return;
+
+keyLocked=true;
+
+if(phase==='pvt'){
+handlePVT()
+}else if(phase==='nb'){
+handleNB()
+}
+
+return
+}
+
+if(phase==='st')handleStroop(e)
+
+});
+
+document.addEventListener('keyup',e=>{
+if(e.key==='Enter')keyLocked=false
+});
+
 </script>
-
 </body>
 </html>
